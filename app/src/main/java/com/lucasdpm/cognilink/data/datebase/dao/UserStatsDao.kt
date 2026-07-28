@@ -35,4 +35,10 @@ interface UserStatsDao {
 
     @Query("DELETE FROM users_stats")
     suspend fun deleteAllUserStats()
+
+    @Query("SELECT * FROM users_stats WHERE isSynced = 0")
+    suspend fun getUnsyncedUserStats(): List<UserStatsEntity>
+
+    @Query("UPDATE users_stats SET isSynced = 1 WHERE userId IN (:ids)")
+    suspend fun markUserStatsAsSynced(ids: List<String>)
 }

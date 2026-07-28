@@ -58,6 +58,12 @@ class ContextFormViewModel(
         }
     }
 
+    fun retryLoadLocation() {
+        if (!_uiState.value.initialLocationLoaded) {
+            loadCurrentLocation()
+        }
+    }
+
     private fun loadCurrentLocation() {
         viewModelScope.launch {
             try {

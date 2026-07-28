@@ -7,6 +7,7 @@ import com.lucasdpm.cognilink.data.mappers.toDomain
 import com.lucasdpm.cognilink.data.mappers.toEntity
 import com.lucasdpm.cognilink.data.model.Deck
 import com.lucasdpm.cognilink.data.model.StudyContext
+import com.lucasdpm.cognilink.domain.service.SyncManager
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -24,7 +25,8 @@ interface StudyContextRepository {
 }
 
 class StudyContextRepositoryImpl(
-    private val studyContextDao: StudyContextDao
+    private val studyContextDao: StudyContextDao,
+    private val syncManager: SyncManager
 ) : StudyContextRepository {
 
     companion object {
@@ -39,7 +41,8 @@ class StudyContextRepositoryImpl(
 
     override suspend fun saveContext(context: StudyContext) {
         try {
-            studyContextDao.insertContext(context.toEntity())
+            studyContextDao.insertContext(context.copy(isSynced = false, lastUpdated = System.currentTimeMillis()).toEntity())
+            syncManager.scheduleQuickSync()
         } catch (e: Exception) {
             Log.e(TAG, "saveContext: Erro ao salvar contexto", e)
             throw e
@@ -48,7 +51,8 @@ class StudyContextRepositoryImpl(
 
     override suspend fun deleteContext(context: StudyContext) {
         try {
-            studyContextDao.deleteContext(context.toEntity())
+            studyContextDao.softDeleteContextById(context.id, System.currentTimeMillis())
+            syncManager.scheduleQuickSync()
         } catch (e: Exception) {
             Log.e(TAG, "deleteContext: Erro ao deletar contexto", e)
             throw e

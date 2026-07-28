@@ -12,5 +12,9 @@ data class StudyContextEntity(
     val latitude: Double,
     val longitude: Double,
     val radius: Float = 50f,
-    val dwellTimeMillis: Long = 600000 // 10 minutos padrão
+    val dwellTimeMillis: Long = 600000, // 10 minutos padrão
+    val lastUpdated: Long = System.currentTimeMillis(),
+    val isSynced: Boolean = false,
+    val isDeleted: Boolean = false,
+    val deletedAt: Long? = null
 )

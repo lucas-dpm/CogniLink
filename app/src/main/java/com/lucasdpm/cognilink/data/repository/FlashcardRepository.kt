@@ -9,6 +9,7 @@ import com.lucasdpm.cognilink.data.mappers.toEntity
 import com.lucasdpm.cognilink.data.model.Flashcard
 import com.lucasdpm.cognilink.data.model.FlashcardStats
 import com.lucasdpm.cognilink.data.model.FlashcardWithStats
+import com.lucasdpm.cognilink.domain.service.SyncManager
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -33,7 +34,8 @@ interface FlashcardRepository {
 class FlashcardRepositoryImpl(
     private val flashcardDao: FlashcardDao,
     private val flashcardStatsDao: FlashcardStatsDao,
-    private val deckDao: DeckDao
+    private val deckDao: DeckDao,
+    private val syncManager: SyncManager
 ) : FlashcardRepository {
 
     companion object {
@@ -48,7 +50,8 @@ class FlashcardRepositoryImpl(
 
     override suspend fun saveFlashcard(flashcard: Flashcard) {
         try {
-            flashcardDao.upsertFlashcard(flashcard.toEntity())
+            flashcardDao.upsertFlashcard(flashcard.copy(isSynced = false, lastUpdated = System.currentTimeMillis()).toEntity())
+            syncManager.scheduleQuickSync()
         } catch (e: Exception) {
             Log.e(TAG, "saveFlashcard: Erro ao salvar flashcard", e)
             throw e
@@ -57,7 +60,8 @@ class FlashcardRepositoryImpl(
 
     override suspend fun deleteFlashcard(flashcardId: String) {
         try {
-            flashcardDao.deleteFlashcardById(flashcardId)
+            flashcardDao.softDeleteFlashcardById(flashcardId, System.currentTimeMillis())
+            syncManager.scheduleQuickSync()
         } catch (e: Exception) {
             Log.e(TAG, "deleteFlashcard: Erro ao excluir flashcard", e)
             throw e
@@ -75,7 +79,8 @@ class FlashcardRepositoryImpl(
 
     override suspend fun saveAllFlashcards(flashcards: List<Flashcard>) {
         try {
-            flashcardDao.saveAllFlashcards(flashcards.map { it.toEntity() })
+            flashcardDao.saveAllFlashcards(flashcards.map { it.copy(isSynced = false, lastUpdated = System.currentTimeMillis()).toEntity() })
+            syncManager.scheduleQuickSync()
         } catch (e: Exception) {
             Log.e(TAG, "saveAllFlashcards: Erro ao salvar lista de flashcards", e)
             throw e
@@ -104,7 +109,8 @@ class FlashcardRepositoryImpl(
 
     override suspend fun updateFlashcardStatistics(statistics: FlashcardStats) {
         try {
-            flashcardStatsDao.insertFlashcardStats(statistics.toEntity())
+            flashcardStatsDao.insertFlashcardStats(statistics.copy(isSynced = false, lastUpdated = System.currentTimeMillis()).toEntity())
+            syncManager.scheduleQuickSync()
         } catch (e: Exception) {
             Log.e(TAG, "updateFlashcardStatistics: Erro ao atualizar estatísticas", e)
             throw e

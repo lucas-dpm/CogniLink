@@ -9,6 +9,7 @@ import com.lucasdpm.cognilink.data.mappers.toDomain
 import com.lucasdpm.cognilink.data.mappers.toEntity
 import com.lucasdpm.cognilink.data.model.User
 import com.lucasdpm.cognilink.data.model.UserStats
+import com.lucasdpm.cognilink.domain.service.SyncManager
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -22,7 +23,8 @@ interface UserRepository {
 class UserRepositoryImpl(
     private val db: CogniLinkDatabase,
     private val userDao: UserDao,
-    private val userStatsDao: UserStatsDao
+    private val userStatsDao: UserStatsDao,
+    private val syncManager: SyncManager
 ) : UserRepository {
 
     companion object {
@@ -52,9 +54,10 @@ class UserRepositoryImpl(
     override suspend fun updateUser(user: User) {
         try {
             db.withTransaction {
-                userDao.saveUser(user.toEntity())
-                userStatsDao.saveUserStats(user.stats.toEntity())
+                userDao.saveUser(user.copy(isSynced = false, lastUpdated = System.currentTimeMillis()).toEntity())
+                userStatsDao.saveUserStats(user.stats.copy(isSynced = false, lastUpdated = System.currentTimeMillis()).toEntity())
             }
+            syncManager.scheduleQuickSync()
         } catch (e: Exception) {
             Log.e(TAG, "updateUser: Erro ao atualizar usuário ${user.id}", e)
             throw e

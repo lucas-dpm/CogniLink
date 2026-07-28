@@ -32,5 +32,7 @@ data class UserStatsEntity(
     val retentionByContext: Map<String, Float> = emptyMap(),
     val contextTriggerConversionRate: Float = 0f,
     val activeLeechesCount: Int = 0,
-    val ranking: UserRankingResult? = null
+    val ranking: UserRankingResult? = null,
+    val lastUpdated: Long = System.currentTimeMillis(),
+    val isSynced: Boolean = false
 )

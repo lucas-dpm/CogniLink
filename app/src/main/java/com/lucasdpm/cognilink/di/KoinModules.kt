@@ -15,14 +15,17 @@ import com.lucasdpm.cognilink.data.repository.TermsRepository
 import com.lucasdpm.cognilink.data.repository.TermsRepositoryImpl
 import com.lucasdpm.cognilink.data.repository.UserRepository
 import com.lucasdpm.cognilink.data.repository.UserRepositoryImpl
+import com.lucasdpm.cognilink.data.remote.CogniLinkRemoteDataSource
 import com.lucasdpm.cognilink.data.service.AndroidGeofenceManager
 import com.lucasdpm.cognilink.data.service.AndroidNetworkMonitor
+import com.lucasdpm.cognilink.data.service.AndroidSyncManager
 import com.lucasdpm.cognilink.data.service.KtorAIService
 import com.lucasdpm.cognilink.data.service.SystemNotificationService
 import com.lucasdpm.cognilink.domain.repository.AIService
 import com.lucasdpm.cognilink.domain.repository.NetworkMonitor
 import com.lucasdpm.cognilink.domain.service.AppNotificationService
 import com.lucasdpm.cognilink.domain.service.GeofenceManager
+import com.lucasdpm.cognilink.domain.service.SyncManager
 import com.lucasdpm.cognilink.domain.usecase.CalculateDeckReviewCountUseCase
 import com.lucasdpm.cognilink.domain.usecase.CalculateDifficultyLevelUseCase
 import com.lucasdpm.cognilink.domain.usecase.CalculateSM2UseCase
@@ -77,15 +80,18 @@ val networkModule = module {
 }
 
 val repositoryModule = module {
-    single<AuthRepository> { AuthRepositoryImpl(get(), get(), get(), get(), get()) }
-    single<UserRepository> { UserRepositoryImpl(get(), get(), get()) }
-    single<DeckRepository> { DeckRepositoryImpl(get()) }
+    singleOf(::CogniLinkRemoteDataSource)
+    singleOf(::AuthRepositoryImpl) { bind<AuthRepository>() }
+    single { get<CogniLinkDatabase>() }
+    singleOf(::UserRepositoryImpl) { bind<UserRepository>() }
+    singleOf(::DeckRepositoryImpl) { bind<DeckRepository>() }
     singleOf(::FlashcardRepositoryImpl) { bind<FlashcardRepository>() }
     singleOf(::StudyContextRepositoryImpl) { bind<StudyContextRepository>() }
     singleOf(::TermsRepositoryImpl) { bind<TermsRepository>() }
     singleOf(::KtorAIService) { bind<AIService>() }
-    single<GeofenceManager> { AndroidGeofenceManager(get()) }
-    single { SystemNotificationService(get()) }
+    singleOf(::AndroidGeofenceManager) { bind<GeofenceManager>() }
+    singleOf(::AndroidSyncManager) { bind<SyncManager>() }
+    singleOf(::SystemNotificationService)
 }
 
 val domainModule = module {

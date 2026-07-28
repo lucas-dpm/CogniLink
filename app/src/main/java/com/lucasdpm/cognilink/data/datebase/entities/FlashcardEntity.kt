@@ -28,5 +28,9 @@ data class FlashcardEntity(
     val cardType: FlashcardType,
     val difficulty: DifficultyLevel,
     val answerOptions: List<Answer>,
-    val hints: List<String>
+    val hints: List<String>,
+    val lastUpdated: Long = System.currentTimeMillis(),
+    val isSynced: Boolean = false,
+    val isDeleted: Boolean = false,
+    val deletedAt: Long? = null
 )

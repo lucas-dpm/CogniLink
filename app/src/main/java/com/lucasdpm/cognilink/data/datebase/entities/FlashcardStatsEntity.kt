@@ -27,5 +27,7 @@ data class FlashcardStatsEntity(
     val bestPerformingContext: String? = null,
     val consecutiveMisses: Int = 0,
     val retentionRate: Float = 0f,
-    val mastery: Float = 0f
+    val mastery: Float = 0f,
+    val lastUpdated: Long = System.currentTimeMillis(),
+    val isSynced: Boolean = false
 )

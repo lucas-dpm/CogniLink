@@ -25,6 +25,12 @@ interface FlashcardStatsDao {
     @Query("DELETE FROM flashcards_stats WHERE flashcardId = :flashcardId")
     suspend fun deleteFlashcardStatsById(flashcardId: String)
 
+    @Query("SELECT * FROM flashcards_stats WHERE isSynced = 0")
+    suspend fun getUnsyncedFlashcardStats(): List<FlashcardStatsEntity>
+
+    @Query("UPDATE flashcards_stats SET isSynced = 1 WHERE flashcardId IN (:ids)")
+    suspend fun markFlashcardStatsAsSynced(ids: List<String>)
+
     @Query("""
         SELECT fs.* FROM flashcards_stats fs
         INNER JOIN flashcards f ON fs.flashcardId = f.id

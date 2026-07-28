@@ -1,7 +1,9 @@
 package com.lucasdpm.cognilink.data.model
 
+import com.google.firebase.firestore.PropertyName
+
 data class FlashcardStats(
-    val flashcardId: String,
+    val flashcardId: String = "",
     val hits: Int = 0,
     val misses: Int = 0,
     val studyTime: Long = 0L,
@@ -55,5 +57,9 @@ data class FlashcardStats(
     /**
      * GRAU DE DOMÍNIO: Valor de 0.0 a 1.0 que representa o quão consolidado está o conhecimento.
      */
-    val mastery: Float = 0f
+    val mastery: Float = 0f,
+    val lastUpdated: Long = System.currentTimeMillis(),
+    @get:PropertyName("isSynced")
+    @set:PropertyName("isSynced")
+    var isSynced: Boolean = false
 )

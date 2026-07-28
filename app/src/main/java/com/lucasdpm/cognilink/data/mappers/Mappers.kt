@@ -10,13 +10,17 @@ fun UserEntity.toDomain(stats: UserStats): User = User(
     id = id,
     name = name,
     email = email,
-    stats = stats
+    stats = stats,
+    lastUpdated = lastUpdated,
+    isSynced = isSynced
 )
 
 fun User.toEntity(): UserEntity = UserEntity(
     id = id,
     name = name,
-    email = email
+    email = email,
+    lastUpdated = lastUpdated,
+    isSynced = isSynced
 )
 
 // UserStats Mappers
@@ -35,7 +39,9 @@ fun UserStatsEntity.toDomain(): UserStats = UserStats(
     retentionByContext = retentionByContext,
     contextTriggerConversionRate = contextTriggerConversionRate,
     activeLeechesCount = activeLeechesCount,
-    ranking = ranking
+    ranking = ranking,
+    lastUpdated = lastUpdated,
+    isSynced = isSynced
 )
 
 fun UserStats.toEntity(): UserStatsEntity = UserStatsEntity(
@@ -53,7 +59,9 @@ fun UserStats.toEntity(): UserStatsEntity = UserStatsEntity(
     retentionByContext = retentionByContext,
     contextTriggerConversionRate = contextTriggerConversionRate,
     activeLeechesCount = activeLeechesCount,
-    ranking = ranking
+    ranking = ranking,
+    lastUpdated = lastUpdated,
+    isSynced = isSynced
 )
 
 // Deck Mappers
@@ -71,7 +79,11 @@ fun DeckEntity.toDomain(
     difficulty = difficulty,
     mastery = mastery,
     totalCards = totalCards,
-    cardsToReview = cardsToReview
+    cardsToReview = cardsToReview,
+    lastUpdated = lastUpdated,
+    isSynced = isSynced,
+    isDeleted = isDeleted,
+    deletedAt = deletedAt
 )
 
 fun DeckWithStatsEntity.toDomain(): Deck = deck.toDomain(
@@ -86,7 +98,11 @@ fun Deck.toEntity(): DeckEntity = DeckEntity(
     userId = userId,
     name = name,
     categories = categories,
-    description = description
+    description = description,
+    lastUpdated = lastUpdated,
+    isSynced = isSynced,
+    isDeleted = isDeleted,
+    deletedAt = deletedAt
 )
 
 // Flashcard Mappers
@@ -97,7 +113,11 @@ fun FlashcardEntity.toDomain(): Flashcard = Flashcard(
     cardType = cardType,
     difficulty = difficulty,
     answerOptions = answerOptions,
-    hints = hints
+    hints = hints,
+    lastUpdated = lastUpdated,
+    isSynced = isSynced,
+    isDeleted = isDeleted,
+    deletedAt = deletedAt
 )
 
 fun Flashcard.toEntity(): FlashcardEntity = FlashcardEntity(
@@ -107,7 +127,11 @@ fun Flashcard.toEntity(): FlashcardEntity = FlashcardEntity(
     cardType = cardType,
     difficulty = difficulty,
     answerOptions = answerOptions,
-    hints = hints
+    hints = hints,
+    lastUpdated = lastUpdated,
+    isSynced = isSynced,
+    isDeleted = isDeleted,
+    deletedAt = deletedAt
 )
 
 fun FlashcardWithStatsEntity.toDomain(): FlashcardWithStats = FlashcardWithStats(
@@ -129,7 +153,9 @@ fun FlashcardStatsEntity.toDomain(): FlashcardStats = FlashcardStats(
     bestPerformingContext = bestPerformingContext,
     consecutiveMisses = consecutiveMisses,
     retentionRate = retentionRate,
-    mastery = mastery
+    mastery = mastery,
+    lastUpdated = lastUpdated,
+    isSynced = isSynced
 )
 
 fun FlashcardStats.toEntity(): FlashcardStatsEntity = FlashcardStatsEntity(
@@ -145,7 +171,9 @@ fun FlashcardStats.toEntity(): FlashcardStatsEntity = FlashcardStatsEntity(
     bestPerformingContext = bestPerformingContext,
     consecutiveMisses = consecutiveMisses,
     retentionRate = retentionRate,
-    mastery = mastery
+    mastery = mastery,
+    lastUpdated = lastUpdated,
+    isSynced = isSynced
 )
 
 // StudyContext Mappers
@@ -156,7 +184,11 @@ fun StudyContextEntity.toDomain(): StudyContext = StudyContext(
     latitude = latitude,
     longitude = longitude,
     radius = radius,
-    dwellTimeMillis = dwellTimeMillis
+    dwellTimeMillis = dwellTimeMillis,
+    lastUpdated = lastUpdated,
+    isSynced = isSynced,
+    isDeleted = isDeleted,
+    deletedAt = deletedAt
 )
 
 fun StudyContext.toEntity(): StudyContextEntity = StudyContextEntity(
@@ -166,5 +198,9 @@ fun StudyContext.toEntity(): StudyContextEntity = StudyContextEntity(
     latitude = latitude,
     longitude = longitude,
     radius = radius,
-    dwellTimeMillis = dwellTimeMillis
+    dwellTimeMillis = dwellTimeMillis,
+    lastUpdated = lastUpdated,
+    isSynced = isSynced,
+    isDeleted = isDeleted,
+    deletedAt = deletedAt
 )

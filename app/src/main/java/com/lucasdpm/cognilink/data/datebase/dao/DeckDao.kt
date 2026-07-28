@@ -27,7 +27,7 @@ interface DeckDao {
              INNER JOIN flashcards_stats s ON f.id = s.flashcardId 
              WHERE f.deckId = d.id) as averageMastery
         FROM decks d
-        WHERE d.userId = :userId
+        WHERE d.userId = :userId AND d.isDeleted = 0
     """)
     fun getDecksWithStats(userId: String, currentTime: Long): Flow<List<DeckWithStatsEntity>>
 
@@ -45,7 +45,7 @@ interface DeckDao {
              INNER JOIN flashcards_stats s ON f.id = s.flashcardId 
              WHERE f.deckId = d.id) as averageMastery
         FROM decks d
-        WHERE d.id = :id
+        WHERE d.id = :id AND d.isDeleted = 0
     """)
     fun getDeckWithStatsById(id: String, currentTime: Long): Flow<DeckWithStatsEntity?>
 
@@ -77,4 +77,23 @@ interface DeckDao {
 
     @Query("DELETE FROM decks WHERE id = :id")
     suspend fun deleteDeckById(id: String)
+
+    @Query("UPDATE decks SET isDeleted = 1, isSynced = 0, deletedAt = :deletedAt WHERE id = :id")
+    suspend fun softDeleteDeckById(id: String, deletedAt: Long)
+
+    @Query("UPDATE flashcards SET isDeleted = 1, isSynced = 0, deletedAt = :deletedAt WHERE deckId = :deckId")
+    suspend fun softDeleteFlashcardsByDeckId(deckId: String, deletedAt: Long)
+
+    @androidx.room.Transaction
+    suspend fun softDeleteDeckWithFlashcards(id: String) {
+        val now = System.currentTimeMillis()
+        softDeleteDeckById(id, now)
+        softDeleteFlashcardsByDeckId(id, now)
+    }
+
+    @Query("SELECT * FROM decks WHERE isSynced = 0")
+    suspend fun getUnsyncedDecks(): List<DeckEntity>
+
+    @Query("UPDATE decks SET isSynced = 1 WHERE id IN (:ids)")
+    suspend fun markDecksAsSynced(ids: List<String>)
 }

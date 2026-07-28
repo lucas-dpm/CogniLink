@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lucasdpm.cognilink.data.repository.AuthRepository
 import com.lucasdpm.cognilink.domain.service.AppNotificationService
+import com.lucasdpm.cognilink.domain.service.SyncManager
 import com.lucasdpm.cognilink.ui.states.AuthUiState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,6 +16,7 @@ import kotlinx.coroutines.launch
 
 class AuthViewModel(
     private val repository: AuthRepository,
+    private val syncManager: SyncManager,
     private val notificationService: AppNotificationService
 ) : ViewModel() {
 
@@ -67,6 +69,7 @@ class AuthViewModel(
                     _uiState.value.signInPassword
                 )
                 if (user != null) {
+                    syncManager.scheduleQuickSync()
                     _uiState.update { 
                         it.copy(
                             loggedInUserId = user.id, 

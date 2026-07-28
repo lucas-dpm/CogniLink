@@ -37,6 +37,9 @@ class StudySessionViewModel(
 
     companion object {
         private const val TAG = "StudySessionViewModel"
+        private const val MAX_CREDIBLE_LATENCY_MS = 30000L // 30 segundos
+        private const val MIN_SAMPLES_FOR_OUTLIER = 5
+        private const val OUTLIER_MULTIPLIER = 3.5
     }
 
     private val _uiState = MutableStateFlow(StudySessionUiState())
@@ -413,10 +416,20 @@ class StudySessionViewModel(
             try {
                 val currentFlashcardWithStats = repository.getFlashcardById(flashcardId)
                 val currentStats = currentFlashcardWithStats?.stats ?: FlashcardStats(flashcardId = flashcardId)
+                val isFeynman = currentFlashcardWithStats?.flashcard?.cardType == FlashcardType.CHAT_FEYNMAN
+
+                val totalReviews = currentStats.hits + currentStats.misses
+                
+                // Outliers são ignorados para CHAT_FEYNMAN pois a latência é baseada em uma conversa longa
+                val isOutlier = !isFeynman && (latencyMs > MAX_CREDIBLE_LATENCY_MS || (
+                    totalReviews >= MIN_SAMPLES_FOR_OUTLIER && 
+                    latencyMs > currentStats.averageLatencyMs * OUTLIER_MULTIPLIER
+                ))
 
                 // Cálculo da qualidade baseado no acerto e latência
                 val quality = forcedQuality ?: when {
                     !isCorrect -> 0
+                    isOutlier -> 4 // Se acertou mas é outlier, assumimos distração e damos nota "Bom"
                     latencyMs < 3000L -> 5
                     latencyMs < 8000L -> 4
                     else -> 3
@@ -431,15 +444,23 @@ class StudySessionViewModel(
 
                 val updatedHits = if (isCorrect) currentStats.hits + 1 else currentStats.hits
                 val updatedMisses = if (!isCorrect) currentStats.misses + 1 else currentStats.misses
-                val updatedStudyTime = currentStats.studyTime + latencyMs
+                
+                // Filtramos o tempo de estudo se for outlier para não distorcer as métricas globais e a média do card
+                val filteredLatencyMs = if (isOutlier && isCorrect) {
+                    if (currentStats.averageLatencyMs > 0) currentStats.averageLatencyMs else 5000L
+                } else {
+                    latencyMs
+                }
+                
+                val updatedStudyTime = currentStats.studyTime + filteredLatencyMs
 
                 val newStats = currentStats.copy(
                     hits = updatedHits,
                     misses = updatedMisses,
                     studyTime = updatedStudyTime,
                     nextReview = sm2Result.nextReview,
-                    averageLatencyMs = if (updatedHits + updatedMisses == 1) latencyMs
-                    else (currentStats.averageLatencyMs * (currentStats.hits + currentStats.misses) + latencyMs) / (updatedHits + updatedMisses),
+                    averageLatencyMs = if (updatedHits + updatedMisses == 1) filteredLatencyMs
+                    else (currentStats.averageLatencyMs * (totalReviews) + filteredLatencyMs) / (updatedHits + updatedMisses),
                     memoryStabilityDays = sm2Result.intervalDays,
                     easeFactor = sm2Result.easeFactor,
                     repetitions = sm2Result.repetitions,

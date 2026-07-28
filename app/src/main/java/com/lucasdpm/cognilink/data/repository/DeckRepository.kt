@@ -5,6 +5,7 @@ import com.lucasdpm.cognilink.data.datebase.dao.DeckDao
 import com.lucasdpm.cognilink.data.mappers.toDomain
 import com.lucasdpm.cognilink.data.mappers.toEntity
 import com.lucasdpm.cognilink.data.model.Deck
+import com.lucasdpm.cognilink.domain.service.SyncManager
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -17,7 +18,8 @@ interface DeckRepository {
 }
 
 class DeckRepositoryImpl(
-    private val deckDao: DeckDao
+    private val deckDao: DeckDao,
+    private val syncManager: SyncManager
 ) : DeckRepository {
 
     companion object {
@@ -42,7 +44,8 @@ class DeckRepositoryImpl(
     override suspend fun saveDeck(deck: Deck, userId: String) {
         try {
             // Garante que o userId está correto antes de salvar/atualizar
-            deckDao.upsertDeck(deck.toEntity().copy(userId = userId))
+            deckDao.upsertDeck(deck.copy(isSynced = false, lastUpdated = System.currentTimeMillis()).toEntity().copy(userId = userId))
+            syncManager.scheduleQuickSync()
         } catch (e: Exception) {
             Log.e(TAG, "saveDeck: Erro ao salvar baralho", e)
             throw e
@@ -53,7 +56,8 @@ class DeckRepositoryImpl(
         try {
             val entity = deckDao.getDeckById(deckId).first()
             if (entity?.userId == userId) {
-                deckDao.deleteDeckById(deckId)
+                deckDao.softDeleteDeckWithFlashcards(deckId)
+                syncManager.scheduleQuickSync()
             }
         } catch (e: Exception) {
             Log.e(TAG, "deleteDeck: Erro ao excluir baralho $deckId", e)

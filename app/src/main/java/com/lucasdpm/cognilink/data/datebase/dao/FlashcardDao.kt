@@ -45,6 +45,15 @@ interface FlashcardDao {
     @Query("DELETE FROM flashcards WHERE id = :id")
     suspend fun deleteFlashcardById(id: String)
 
+    @Query("UPDATE flashcards SET isDeleted = 1, isSynced = 0, deletedAt = :deletedAt WHERE id = :id")
+    suspend fun softDeleteFlashcardById(id: String, deletedAt: Long)
+
+    @Query("SELECT * FROM flashcards WHERE isSynced = 0")
+    suspend fun getUnsyncedFlashcards(): List<FlashcardEntity>
+
+    @Query("UPDATE flashcards SET isSynced = 1 WHERE id IN (:ids)")
+    suspend fun markFlashcardsAsSynced(ids: List<String>)
+
     @Transaction
     @Query("""
         SELECT f.* FROM flashcards f

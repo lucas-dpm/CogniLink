@@ -5,6 +5,8 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.actionCodeSettings
 import com.google.firebase.firestore.FirebaseFirestore
+import androidx.room.withTransaction
+import com.lucasdpm.cognilink.data.datebase.CogniLinkDatabase
 import com.lucasdpm.cognilink.data.model.User
 import com.lucasdpm.cognilink.data.model.UserStats
 import com.lucasdpm.cognilink.domain.repository.NetworkMonitor
@@ -25,6 +27,7 @@ class AuthRepositoryImpl(
     private val firebaseAuth: FirebaseAuth,
     private val firestore: FirebaseFirestore,
     private val userRepository: UserRepository,
+    private val db: CogniLinkDatabase,
     private val networkMonitor: NetworkMonitor,
     private val notificationService: AppNotificationService
 ) : AuthRepository {
@@ -42,6 +45,16 @@ class AuthRepositoryImpl(
         return try {
             val result = firebaseAuth.signInWithEmailAndPassword(email, password).await()
             val firebaseUser = result.user ?: return null
+            
+            // Limpa dados locais antes de prosseguir com novo usuário
+            db.withTransaction {
+                db.deckDao().deleteAllDecks()
+                db.flashcardDao().deleteAllFlashcards()
+                db.userStatsDao().deleteAllUserStats()
+                db.flashcardStatsDao().deleteAllFlashcardStats()
+                db.studyContextDao().deleteAllContexts()
+                // db.userDao().deleteAllUsers() // Opcional, dependendo se você quer limpar o perfil também
+            }
             
             // 1. Tenta buscar dados do usuário (Nome) no Firestore
             val userDoc = withTimeoutOrNull(5000) {
@@ -75,10 +88,11 @@ class AuthRepositoryImpl(
                         retentionRate = statsDoc.getDouble("retentionRate")?.toFloat() ?: 0f,
                         cognitiveEfficiencyIndex = statsDoc.getDouble("cognitiveEfficiencyIndex")?.toFloat() ?: 0f,
                         globalAverageLatencyMs = statsDoc.getLong("globalAverageLatencyMs") ?: 0L,
-                        activeLeechesCount = statsDoc.getLong("activeLeechesCount")?.toInt() ?: 0
+                        activeLeechesCount = statsDoc.getLong("activeLeechesCount")?.toInt() ?: 0,
+                        isSynced = true
                     )
                 } else {
-                    UserStats(userId = firebaseUser.uid)
+                    UserStats(userId = firebaseUser.uid, isSynced = true)
                 }
             }
 
@@ -86,7 +100,8 @@ class AuthRepositoryImpl(
                 id = firebaseUser.uid,
                 name = remoteName.ifEmpty { firebaseUser.displayName ?: "" },
                 email = firebaseUser.email ?: "",
-                stats = finalStats
+                stats = finalStats,
+                isSynced = true
             )
 
             // Salva/Atualiza no banco local apenas o que for necessário
@@ -111,6 +126,15 @@ class AuthRepositoryImpl(
         return try {
             val result = firebaseAuth.createUserWithEmailAndPassword(email, password).await()
             val firebaseUser = result.user ?: return null
+
+            // Limpa dados locais antes de prosseguir com novo usuário
+            db.withTransaction {
+                db.deckDao().deleteAllDecks()
+                db.flashcardDao().deleteAllFlashcards()
+                db.userStatsDao().deleteAllUserStats()
+                db.flashcardStatsDao().deleteAllFlashcardStats()
+                db.studyContextDao().deleteAllContexts()
+            }
 
             val newUser = User(
                 id = firebaseUser.uid,

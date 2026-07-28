@@ -30,6 +30,7 @@ import com.google.maps.android.compose.rememberCameraPositionState
 import com.lucasdpm.cognilink.R
 import com.lucasdpm.cognilink.ui.components.input.CustomTextField
 import com.lucasdpm.cognilink.ui.components.utils.FullScreenLoading
+import com.lucasdpm.cognilink.ui.components.utils.LocationPermissionHandler
 import com.lucasdpm.cognilink.ui.components.utils.NavigationHeader
 import com.lucasdpm.cognilink.ui.components.utils.buttons.SimpleGradientButton
 import com.lucasdpm.cognilink.ui.theme.DarkNavyBlue
@@ -55,6 +56,13 @@ fun ContextEditorScreen(
             onNavigateBack()
         }
     }
+
+    LocationPermissionHandler(
+        onPermissionsGranted = { viewModel.retryLoadLocation() },
+        onPermissionsDenied = { 
+            // Opcional: mostrar mensagem que o geofencing não funcionará
+        }
+    )
 
     Box(modifier = Modifier.fillMaxSize()) {
         ContextEditorContent(

@@ -23,5 +23,9 @@ data class DeckEntity(
     val userId: String,
     val name: String,
     val categories: List<String>,
-    val description: String
+    val description: String,
+    val lastUpdated: Long = System.currentTimeMillis(),
+    val isSynced: Boolean = false,
+    val isDeleted: Boolean = false,
+    val deletedAt: Long? = null
 )

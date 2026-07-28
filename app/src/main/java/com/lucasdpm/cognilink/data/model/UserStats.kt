@@ -1,9 +1,10 @@
 package com.lucasdpm.cognilink.data.model
 
+import com.google.firebase.firestore.PropertyName
 import com.lucasdpm.cognilink.domain.model.UserRankingResult
 
 data class UserStats(
-    val userId: String,
+    val userId: String = "",
     val totalFlashcardsMisses: Int = 0,
     val totalFlashcardsHits: Int = 0,
     val lastReview: Long = 0L,
@@ -17,5 +18,9 @@ data class UserStats(
     val retentionByContext: Map<String, Float> = emptyMap(),
     val contextTriggerConversionRate: Float = 0f,
     val activeLeechesCount: Int = 0,
-    val ranking: UserRankingResult? = null
+    val ranking: UserRankingResult? = null,
+    val lastUpdated: Long = System.currentTimeMillis(),
+    @get:PropertyName("isSynced")
+    @set:PropertyName("isSynced")
+    var isSynced: Boolean = false
 )

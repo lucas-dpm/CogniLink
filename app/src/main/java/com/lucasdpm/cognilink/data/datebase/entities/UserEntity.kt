@@ -9,4 +9,6 @@ data class UserEntity(
     val id: String,
     val name: String,
     val email: String,
+    val lastUpdated: Long = System.currentTimeMillis(),
+    val isSynced: Boolean = false
 )
