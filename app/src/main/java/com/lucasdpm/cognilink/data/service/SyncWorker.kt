@@ -6,6 +6,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.google.firebase.auth.FirebaseAuth
 import com.lucasdpm.cognilink.data.datebase.dao.*
+import com.lucasdpm.cognilink.data.datebase.entities.*
 import com.lucasdpm.cognilink.data.mappers.toDomain
 import com.lucasdpm.cognilink.data.mappers.toEntity
 import com.lucasdpm.cognilink.data.remote.CogniLinkRemoteDataSource
@@ -59,16 +60,13 @@ class SyncWorker(
         // Obter o timestamp da última atualização local para buscar apenas o que mudou
         val localDecks = deckDao.getAllDecks().first()
         val lastDeckUpdate = if (localDecks.isEmpty()) 0L else localDecks.maxOf { it.lastUpdated }
-        Log.d("SyncWorker", "Última atualização de Decks local: $lastDeckUpdate")
         
         val remoteDecks = remoteDataSource.getDecksUpdatedSince(userId, lastDeckUpdate)
         Log.d("SyncWorker", "Encontrados ${remoteDecks.size} decks remotos atualizados")
 
         remoteDecks.forEach { deck ->
-            Log.d("SyncWorker", "Processando deck remoto: ${deck.name} (ID: ${deck.id}, isDeleted: ${deck.isDeleted})")
             if (deck.isDeleted) {
                 deckDao.deleteDeckById(deck.id)
-                Log.d("SyncWorker", "Deck deletado localmente por flag remota")
             } else {
                 deckDao.upsertDeck(deck.toEntity().copy(isSynced = true))
                 
@@ -77,7 +75,6 @@ class SyncWorker(
                 val lastFlashcardUpdate = if (localFlashcards.isEmpty()) 0L else localFlashcards.maxOf { it.flashcard.lastUpdated }
                 
                 val remoteFlashcards = remoteDataSource.getFlashcardsUpdatedSince(userId, deck.id, lastFlashcardUpdate)
-                Log.d("SyncWorker", "Encontrados ${remoteFlashcards.size} flashcards remotos para deck ${deck.id}")
 
                 remoteFlashcards.forEach { flashcard ->
                     if (flashcard.isDeleted) {
@@ -110,6 +107,11 @@ class SyncWorker(
                 studyContextDao.deleteContextById(context.id)
             } else {
                 studyContextDao.upsertContext(context.toEntity().copy(isSynced = true))
+                // Reconstrói os vínculos muitos-para-muitos a partir da lista vinda da nuvem
+                // Como agora usamos NO_ACTION, podemos inserir sem medo de duplicidade ou perda por cascade
+                context.linkedDeckIds.forEach { deckId ->
+                    studyContextDao.insertDeckContextJoin(DeckContextJoinEntity(deckId, context.id))
+                }
             }
         }
     }
@@ -173,7 +175,11 @@ class SyncWorker(
                 remoteDataSource.markStudyContextAsDeleted(contextEntity.id, contextEntity.userId)
                 studyContextDao.deleteContext(contextEntity)
             } else {
-                remoteDataSource.uploadStudyContext(contextEntity.toDomain())
+                // Busca os decks vinculados para enviar a lista completa ao Firestore
+                val linkedDecks = studyContextDao.getDecksForContext(contextEntity.id).first()
+                val contextDomain = contextEntity.toDomain(linkedDeckIds = linkedDecks.map { it.id })
+                
+                remoteDataSource.uploadStudyContext(contextDomain)
                 studyContextDao.markContextsAsSynced(listOf(contextEntity.id))
             }
         }

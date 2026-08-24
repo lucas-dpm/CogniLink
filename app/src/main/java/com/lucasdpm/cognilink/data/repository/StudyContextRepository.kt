@@ -9,6 +9,7 @@ import com.lucasdpm.cognilink.data.model.Deck
 import com.lucasdpm.cognilink.data.model.StudyContext
 import com.lucasdpm.cognilink.domain.service.SyncManager
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 interface StudyContextRepository {
@@ -35,13 +36,17 @@ class StudyContextRepositoryImpl(
 
     override fun getContextsForUser(userId: String): Flow<List<StudyContext>> {
         return studyContextDao.getContextsForUser(userId).map { entities ->
-            entities.map { it.toDomain() }
+            entities.map { entity ->
+                // Aqui poderíamos buscar os decks para cada um, mas para performance na lista 
+                // costuma-se simplificar ou usar um objeto POJO com @Relation do Room
+                entity.toDomain() 
+            }
         }
     }
 
     override suspend fun saveContext(context: StudyContext) {
         try {
-            studyContextDao.insertContext(context.copy(isSynced = false, lastUpdated = System.currentTimeMillis()).toEntity())
+            studyContextDao.upsertContext(context.toEntity().copy(isSynced = false, lastUpdated = System.currentTimeMillis()))
             syncManager.scheduleQuickSync()
         } catch (e: Exception) {
             Log.e(TAG, "saveContext: Erro ao salvar contexto", e)
@@ -60,12 +65,19 @@ class StudyContextRepositoryImpl(
     }
 
     override suspend fun getContextById(id: String): StudyContext? {
-        return studyContextDao.getContextById(id)?.toDomain()
+        val entity = studyContextDao.getContextById(id) ?: return null
+        val linkedDecks = studyContextDao.getDecksForContext(id).first()
+        return entity.toDomain(linkedDeckIds = linkedDecks.map { it.id })
     }
 
     override suspend fun linkDeckToContext(deckId: String, contextId: String) {
         try {
             studyContextDao.insertDeckContextJoin(DeckContextJoinEntity(deckId, contextId))
+            // Marca o contexto como não sincronizado para que a nova relação suba para o Firestore
+            studyContextDao.getContextById(contextId)?.let {
+                studyContextDao.updateContext(it.copy(isSynced = false, lastUpdated = System.currentTimeMillis()))
+            }
+            syncManager.scheduleQuickSync()
         } catch (e: Exception) {
             Log.e(TAG, "linkDeckToContext: Erro ao vincular deck ao contexto", e)
             throw e
@@ -75,6 +87,10 @@ class StudyContextRepositoryImpl(
     override suspend fun unlinkDeckFromContext(deckId: String, contextId: String) {
         try {
             studyContextDao.deleteDeckContextJoin(DeckContextJoinEntity(deckId, contextId))
+            studyContextDao.getContextById(contextId)?.let {
+                studyContextDao.updateContext(it.copy(isSynced = false, lastUpdated = System.currentTimeMillis()))
+            }
+            syncManager.scheduleQuickSync()
         } catch (e: Exception) {
             Log.e(TAG, "unlinkDeckFromContext: Erro ao desvincular deck do contexto", e)
             throw e

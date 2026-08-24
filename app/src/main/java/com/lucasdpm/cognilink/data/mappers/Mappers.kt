@@ -177,7 +177,7 @@ fun FlashcardStats.toEntity(): FlashcardStatsEntity = FlashcardStatsEntity(
 )
 
 // StudyContext Mappers
-fun StudyContextEntity.toDomain(): StudyContext = StudyContext(
+fun StudyContextEntity.toDomain(linkedDeckIds: List<String> = emptyList()): StudyContext = StudyContext(
     id = id,
     userId = userId,
     name = name,
@@ -185,6 +185,7 @@ fun StudyContextEntity.toDomain(): StudyContext = StudyContext(
     longitude = longitude,
     radius = radius,
     dwellTimeMillis = dwellTimeMillis,
+    linkedDeckIds = linkedDeckIds,
     lastUpdated = lastUpdated,
     isSynced = isSynced,
     isDeleted = isDeleted,

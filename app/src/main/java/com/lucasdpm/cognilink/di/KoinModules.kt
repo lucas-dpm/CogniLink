@@ -48,9 +48,13 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.android.Android
+import io.ktor.client.plugins.DefaultRequest
+import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.logging.LogLevel
 import io.ktor.client.plugins.logging.Logging
+import io.ktor.http.ContentType
+import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
 import org.koin.android.ext.koin.androidContext
@@ -72,8 +76,16 @@ val networkModule = module {
                     ignoreUnknownKeys = true
                 })
             }
+            install(HttpTimeout) {
+                requestTimeoutMillis = 180000 // 3 minutos para suportar geração de múltiplos flashcards
+                connectTimeoutMillis = 60000
+                socketTimeoutMillis = 180000
+            }
             install(Logging) {
                 level = LogLevel.ALL
+            }
+            install(DefaultRequest) {
+                contentType(ContentType.Application.Json)
             }
         }
     }

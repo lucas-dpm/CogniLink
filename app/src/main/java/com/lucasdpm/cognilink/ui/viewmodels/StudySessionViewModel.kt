@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.lucasdpm.cognilink.data.model.Answer
 import com.lucasdpm.cognilink.data.model.FlashcardStats
 import com.lucasdpm.cognilink.data.repository.FlashcardRepository
+import com.lucasdpm.cognilink.data.repository.UserRepository
 import com.lucasdpm.cognilink.domain.model.FlashcardType
 import com.lucasdpm.cognilink.ui.states.StudySessionUiState
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,6 +31,7 @@ import com.lucasdpm.cognilink.domain.usecase.ValidateBasicAnswerUseCase
 
 class StudySessionViewModel(
     private val repository: FlashcardRepository,
+    private val userRepository: UserRepository,
     private val validateBasicAnswerUseCase: ValidateBasicAnswerUseCase,
     private val calculateSM2UseCase: CalculateSM2UseCase,
     private val updateUserStatsUseCase: UpdateUserStatsUseCase,
@@ -143,7 +145,9 @@ class StudySessionViewModel(
     fun nextFlashcard(isManualValidation: Boolean = false) {
         if (!isManualValidation) {
             val currentState = _uiState.value
-            if (currentState.currentFlashcard?.cardType == FlashcardType.BASIC && !currentState.isOfflineValidationDialogOpen) {
+            if (currentState.currentFlashcard?.cardType == FlashcardType.BASIC && 
+                currentState.validationType == ValidationType.NONE &&
+                !currentState.isOfflineValidationDialogOpen) {
                 _uiState.update { it.copy(isOfflineValidationDialogOpen = true) }
                 return
             }
@@ -425,12 +429,21 @@ class StudySessionViewModel(
                 val currentStats = currentFlashcardWithStats?.stats ?: FlashcardStats(flashcardId = flashcardId)
                 val isFeynman = currentFlashcardWithStats?.flashcard?.cardType == FlashcardType.CHAT_FEYNMAN
 
+                val userId = _uiState.value.userId ?: ""
+                val userStats = if (userId.isNotEmpty()) userRepository.getStats(userId) else null
+
                 val totalReviews = currentStats.hits + currentStats.misses
                 
                 // Outliers são ignorados para CHAT_FEYNMAN pois a latência é baseada em uma conversa longa
+                // Agora usamos a latência do card se houver amostras suficientes, caso contrário a global do usuário
+                val referenceLatency = if (totalReviews >= MIN_SAMPLES_FOR_OUTLIER) {
+                    currentStats.averageLatencyMs
+                } else {
+                    userStats?.globalAverageLatencyMs ?: 5000L // 5s como fallback inicial
+                }
+
                 val isOutlier = !isFeynman && (latencyMs > MAX_CREDIBLE_LATENCY_MS || (
-                    totalReviews >= MIN_SAMPLES_FOR_OUTLIER && 
-                    latencyMs > currentStats.averageLatencyMs * OUTLIER_MULTIPLIER
+                    latencyMs > referenceLatency * OUTLIER_MULTIPLIER
                 ))
 
                 // Cálculo da qualidade baseado no acerto e latência

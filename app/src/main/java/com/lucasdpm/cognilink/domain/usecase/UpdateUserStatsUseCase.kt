@@ -26,14 +26,13 @@ class UpdateUserStatsUseCase(
             val totalStudyTime = allFlashcardStats.sumOf { it.studyTime }
             val totalDone = allFlashcardStats.count { it.hits > 0 || it.misses > 0 }
             
-            // Média global de latência (apenas para cards que já foram respondidos)
-            val cardsWithLatency = allFlashcardStats.filter { it.hits + it.misses > 0 }
-            val globalAverageLatency = if (cardsWithLatency.isNotEmpty()) {
-                cardsWithLatency.map { it.averageLatencyMs }.average().toLong()
+            // Média global de latência: totalStudyTime / totalAttempts
+            val totalAttempts = totalHits + totalMisses
+            val globalAverageLatency = if (totalAttempts > 0) {
+                totalStudyTime / totalAttempts
             } else 0L
 
             // Taxa de retenção global
-            val totalAttempts = totalHits + totalMisses
             val globalRetentionRate = if (totalAttempts > 0) {
                 totalHits.toFloat() / totalAttempts.toFloat()
             } else 0f

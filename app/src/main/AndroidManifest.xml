@@ -28,7 +28,8 @@
         <receiver
             android:name=".data.service.GeofenceBroadcastReceiver"
             android:enabled="true"
-            android:exported="true" />
+            android:exported="true"
+            android:permission="com.google.android.gms.permission.BIND_GEOFENCE_BROADCAST" />
 
         <meta-data
             android:name="com.google.android.geo.API_KEY"

@@ -27,7 +27,7 @@ import com.lucasdpm.cognilink.data.datebase.entities.UserStatsEntity
         StudyContextEntity::class,
         DeckContextJoinEntity::class
     ],
-    version = 9
+    version = 10
 )
 @TypeConverters(Converters::class)
 abstract class CogniLinkDatabase : RoomDatabase() {

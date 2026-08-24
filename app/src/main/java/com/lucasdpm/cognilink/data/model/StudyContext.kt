@@ -11,6 +11,7 @@ data class StudyContext(
     val longitude: Double = 0.0,
     val radius: Float = 0f,
     val dwellTimeMillis: Long = 0L,
+    val linkedDeckIds: List<String> = emptyList(),
     val lastUpdated: Long = System.currentTimeMillis(),
     @get:PropertyName("isSynced")
     @set:PropertyName("isSynced")

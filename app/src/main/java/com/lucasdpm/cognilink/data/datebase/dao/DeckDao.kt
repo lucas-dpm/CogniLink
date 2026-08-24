@@ -69,8 +69,10 @@ interface DeckDao {
         }
     }
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun saveAllDecks(decks: List<DeckEntity>)
+    @androidx.room.Transaction
+    suspend fun saveAllDecks(decks: List<DeckEntity>) {
+        decks.forEach { upsertDeck(it) }
+    }
 
     @Query("DELETE FROM decks")
     suspend fun deleteAllDecks()

@@ -202,9 +202,9 @@ class KtorAIService(
 
     @Serializable
     private data class KtorFeynmanStartResponse(
-        val sessionId: String,
-        val personaName: String,
-        val initialMessage: String
+        val sessionId: String = "",
+        val personaName: String = "",
+        val initialMessage: String = ""
     )
 
     @Serializable
@@ -215,8 +215,8 @@ class KtorAIService(
 
     @Serializable
     private data class KtorFeynmanMessageResponse(
-        val reply: String,
-        val isFinished: Boolean,
+        val reply: String = "",
+        val isFinished: Boolean = false,
         val sm2Quality: Int? = null
     )
 
@@ -229,14 +229,14 @@ class KtorAIService(
 
     @Serializable
     private data class CompareResponse(
-        val isCorrect: Boolean,
-        val tip: String
+        val isCorrect: Boolean = false,
+        val tip: String = ""
     )
 
     @Serializable
     private data class AnalyzeDocumentResponse(
-        val mainTheme: String,
-        val topics: List<String>
+        val mainTheme: String = "",
+        val topics: List<String> = emptyList()
     )
 
     @Serializable
@@ -250,21 +250,21 @@ class KtorAIService(
 
     @Serializable
     private data class IAGenerationResponse(
-        val flashcards: List<IAGeneratedFlashcardDto>
+        val flashcards: List<IAGeneratedFlashcardDto> = emptyList()
     )
 
     @Serializable
     private data class IAGeneratedFlashcardDto(
-        val question: String,
-        val type: String,
-        val difficulty: String,
-        val hints: List<String>,
-        val answerOptions: List<IAAnswerOptionDto>
+        val question: String = "",
+        val type: String = "BASIC",
+        val difficulty: String = "EASY",
+        val hints: List<String> = emptyList(),
+        val answerOptions: List<IAAnswerOptionDto> = emptyList()
     )
 
     @Serializable
     private data class IAAnswerOptionDto(
-        val answerText: String,
-        val isCorrect: Boolean
+        val answerText: String = "",
+        val isCorrect: Boolean = false
     )
 }

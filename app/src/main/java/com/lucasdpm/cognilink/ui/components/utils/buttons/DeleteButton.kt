@@ -2,7 +2,6 @@ package com.lucasdpm.cognilink.ui.components.utils.buttons
 
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.lucasdpm.cognilink.R
@@ -19,7 +18,7 @@ fun DeleteButton(
             Icon(
                 painter = painterResource(id = R.drawable.ic_delete),
                 contentDescription = null,
-                tint = Color.White
+                tint = Red
             )
         },
         size = size.dp,
