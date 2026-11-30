@@ -2,7 +2,7 @@
 
 O **CogniLink** é um ecossistema de aprendizado inteligente projetado para maximizar a retenção de conhecimento através da integração de inteligência artificial, repetição espaçada e geolocalização.
 
-https://github.com/user-attachments/assets/3d9dc9db-7466-4069-9f29-56003d89b34e
+https://github.com/user-attachments/assets/40e2ba83-016e-4341-be6b-708ffacf10b6
 
 ---
 
